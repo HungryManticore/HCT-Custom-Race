@@ -67,3 +67,6 @@ and from `BepInEx\core` — `BepInEx`, `0Harmony`.
 
 `build.sh` compiles `src/*.cs` with Roslyn against the game's `Managed` DLLs (incl. `Unity.Ayrton.dll`,
 `UnityEngine.AudioModule.dll`) plus `BepInEx.dll` and `0Harmony.dll` (set `REFS`). Target: .NET 3.5 / C# 7.3.
+
+## AI disclosure
+The project has been built with Claude and tested by myself.
