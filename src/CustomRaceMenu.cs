@@ -148,11 +148,26 @@ namespace HCTCustomRace
 
         internal static void Open()
         {
-            if (_instance == null || _open)
+            if (_instance == null || _open || NativeMenu.IsActive)
+            {
+                return;
+            }
+            if (NativeMenu.TryOpen(_instance))
             {
                 return;
             }
             _instance.DoOpen();
+        }
+
+        /// <summary>Back from the car selection screens: straight to the Custom Race screen.</summary>
+        internal static void ReturnToMenu()
+        {
+            if (_instance != null && NativeMenu.TryOpen(_instance))
+            {
+                return;
+            }
+            ReopenOnModeSelection = true;
+            UIStateManager.ChangeState("MODE_SELECTION");
         }
 
         private void DoOpen()
@@ -315,10 +330,21 @@ namespace HCTCustomRace
 
         private void StartRace()
         {
+            CustomRaceSettings s = BuildSettings();
+            if (s == null)
+            {
+                return;
+            }
+            Close(true);
+            StartCoroutine(StartRaceDelayed(s));
+        }
+
+        private CustomRaceSettings BuildSettings()
+        {
             TrackEntry track = CurrentTrack;
             if (track == null)
             {
-                return;
+                return null;
             }
             ConditionOption cond = TrackCatalog.Conditions[_conditionIndex];
             CustomRaceSettings s = new CustomRaceSettings
@@ -332,9 +358,144 @@ namespace HCTCustomRace
                 IsSenna = track.IsSenna,
                 SennaRoster = UseSennaRoster
             };
+            return s;
+        }
 
-            Close(true);
-            StartCoroutine(StartRaceDelayed(s));
+        // ---- Model for the native screen ---------------------------------------------------
+
+        internal List<int> NativeRowIds()
+        {
+            return VisibleRows;
+        }
+
+        internal static bool IsStartRow(int rowId)
+        {
+            return rowId == RowStart;
+        }
+
+        internal string NativeLabel(int rowId)
+        {
+            return RowLabel(rowId);
+        }
+
+        internal TrackEntry NativeTrack
+        {
+            get { return CurrentTrack; }
+        }
+
+        internal void NativeLoad()
+        {
+            LoadRememberedSettings();
+        }
+
+        internal void NativeSave()
+        {
+            SaveSettings();
+        }
+
+        internal void NativeStart()
+        {
+            SaveSettings();
+            CustomRaceSettings s = BuildSettings();
+            if (s != null)
+            {
+                StartCoroutine(StartRaceDelayed(s));
+            }
+        }
+
+        /// <summary>Rows whose choices depend on this row.</summary>
+        internal List<int> NativeDependentRows(int rowId)
+        {
+            switch (rowId)
+            {
+                case RowLocation: return new List<int> { RowTrack, RowLaps };
+                case RowTrack: return new List<int> { RowLaps };
+                default: return new List<int>();
+            }
+        }
+
+        internal List<string> NativeOptions(int rowId)
+        {
+            var list = new List<string>();
+            switch (rowId)
+            {
+                case RowLocation:
+                    foreach (TrackGroup g in TrackCatalog.Groups) { list.Add(g.Name.ToUpper()); }
+                    break;
+                case RowTrack:
+                    foreach (TrackEntry t in CurrentGroup.Tracks) { list.Add(TrackLabel(t)); }
+                    break;
+                case RowConditions:
+                    foreach (ConditionOption c in TrackCatalog.Conditions) { list.Add(c.Label.ToUpper()); }
+                    break;
+                case RowLaps:
+                    TrackEntry track = CurrentTrack;
+                    list.Add(track != null && track.DefaultLaps > 0 ? "TRACK DEFAULT (" + track.DefaultLaps + ")" : "TRACK DEFAULT");
+                    for (int i = 1; i <= 30; i++) { list.Add(i.ToString()); }
+                    break;
+                case RowOpponents:
+                    for (int i = 0; i <= MaxOpponents; i++) { list.Add(i.ToString()); }
+                    break;
+                case RowDifficulty:
+                    foreach (UserProfile.ETournamentMode d in Difficulties) { list.Add(SafeDifficultyName(d).ToUpper()); }
+                    break;
+                case RowCars:
+                    if (SennaRosterAvailable)
+                    {
+                        list.Add("STANDARD");
+                        list.Add("SENNA FOREVER");
+                    }
+                    else
+                    {
+                        list.Add(RowValue(RowCars));
+                    }
+                    break;
+            }
+            if (list.Count == 0)
+            {
+                list.Add("-");
+            }
+            return list;
+        }
+
+        internal int NativeIndex(int rowId)
+        {
+            switch (rowId)
+            {
+                case RowLocation: return _groupIndex;
+                case RowTrack: return _trackIndex;
+                case RowConditions: return _conditionIndex;
+                case RowLaps: return Mathf.Clamp(_laps, 0, 30);
+                case RowOpponents: return Mathf.Clamp(_opponents, 0, MaxOpponents);
+                case RowDifficulty: return _difficulty;
+                case RowCars: return UseSennaRoster ? 1 : 0;
+                default: return 0;
+            }
+        }
+
+        internal void NativeSet(int rowId, int index)
+        {
+            switch (rowId)
+            {
+                case RowLocation:
+                    if (index != _groupIndex)
+                    {
+                        _groupIndex = Mathf.Clamp(index, 0, TrackCatalog.Groups.Count - 1);
+                        _trackIndex = 0;
+                    }
+                    break;
+                case RowTrack: _trackIndex = index; break;
+                case RowConditions: _conditionIndex = Mathf.Clamp(index, 0, TrackCatalog.Conditions.Count - 1); break;
+                case RowLaps: _laps = Mathf.Clamp(index, 0, 30); break;
+                case RowOpponents: _opponents = Mathf.Clamp(index, 0, MaxOpponents); break;
+                case RowDifficulty: _difficulty = Mathf.Clamp(index, 0, Difficulties.Length - 1); break;
+                case RowCars: _sennaRoster = SennaRosterAvailable && index == 1; break;
+            }
+        }
+
+        private static string TrackLabel(TrackEntry t)
+        {
+            return (string.IsNullOrEmpty(t.City) || !t.IsSenna ? t.Name : t.Name + " - " + t.City).ToUpper();
         }
 
         private System.Collections.IEnumerator StartRaceDelayed(CustomRaceSettings s)
@@ -572,7 +733,7 @@ namespace HCTCustomRace
                     return CurrentGroup.Name.ToUpper();
                 case RowTrack:
                     if (t == null) { return "-"; }
-                    return (string.IsNullOrEmpty(t.City) || !t.IsSenna ? t.Name : t.Name + " - " + t.City).ToUpper();
+                    return TrackLabel(t);
                 case RowConditions:
                     return TrackCatalog.Conditions[_conditionIndex].Label.ToUpper();
                 case RowLaps:

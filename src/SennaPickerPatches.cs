@@ -157,8 +157,7 @@ namespace HCTCustomRace
                 Plugin.Log.LogWarning("Leaving the Senna car selection: " + e.Message);
             }
             mode.CancelSennaCarSelection();
-            CustomRaceMenu.ReopenOnModeSelection = true;
-            UIStateManager.ChangeState("MODE_SELECTION");
+            CustomRaceMenu.ReturnToMenu();
             return false;
         }
     }

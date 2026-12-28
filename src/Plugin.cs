@@ -12,7 +12,7 @@ namespace HCTCustomRace
     {
         public const string Guid = "hct.customrace";
         public const string Name = "Custom Race";
-        public const string Version = "0.8.2";
+        public const string Version = "0.9.4";
 
         internal static Plugin Instance;
         internal static ManualLogSource Log;
@@ -22,6 +22,8 @@ namespace HCTCustomRace
         internal static ConfigEntry<bool> InjectMenuButton;
         internal static ConfigEntry<string> ButtonLabel;
         internal static ConfigEntry<bool> DumpModeSelectionHierarchy;
+        internal static ConfigEntry<bool> DumpNativeUi;
+        internal static ConfigEntry<bool> NativeMenu;
         internal static ConfigEntry<float> MenuScale;
         internal static ConfigEntry<string> FontOverride;
 
@@ -43,6 +45,10 @@ namespace HCTCustomRace
             InjectMenuButton = Config.Bind("Menu", "InjectMenuButton", true,
                 "Add a 'Custom Race' entry under 'Endurance' in the mode list.");
             ButtonLabel = Config.Bind("Menu", "ButtonLabel", "CUSTOM RACE", "Text of the injected menu entry.");
+            NativeMenu = Config.Bind("General", "NativeMenu", true,
+                "Build the Custom Race screen from the game's own menu parts (false: the older overlay).");
+            DumpNativeUi = Config.Bind("Debug", "DumpUiLayout", false,
+                "Write the layout of menu screens to BepInEx\\HCTCustomRace-ui-dump (F9 dumps the current screen).");
             DumpModeSelectionHierarchy = Config.Bind("Debug", "DumpModeSelectionHierarchy", false,
                 "Write the mode-selection menu's object tree to the BepInEx log (for troubleshooting the injected button).");
             FontOverride = Config.Bind("Menu", "FontOverride", "",
@@ -78,6 +84,10 @@ namespace HCTCustomRace
             }
 
             gameObject.AddComponent<CustomRaceMenu>();
+            if (DumpNativeUi.Value)
+            {
+                gameObject.AddComponent<UiDump>();
+            }
         }
     }
 }

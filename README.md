@@ -4,9 +4,6 @@ Adds a **Custom Race** mode: choose any track (World Tour and Senna Forever), nu
 number of AI opponents, difficulty, time of day / weather, and standard cars or the Senna Forever
 F1 roster, then race.
 
-<img width="1920" height="1080" alt="Screenshot (295)" src="https://github.com/user-attachments/assets/0fc4e3f9-e5ec-4dc1-b5c8-0747f33afa6c" />
-
-
 ## Install
 1. BepInEx 5.4.x **x86** must already be installed in the game folder.
 2. Copy `HCTCustomRace.dll` to `Horizon Chase\BepInEx\plugins\HCTCustomRace\`.
@@ -15,7 +12,7 @@ F1 roster, then race.
 ## Use
 - Single Player → mode list → **CUSTOM RACE** (added under Endurance).
   If the entry doesn't appear, press **F8** on the mode list (configurable).
-- The menu is a column of rows on the left with the track map on the right:
+- The Custom Race screen is built from the game's own menu parts (Options rows, title ribbon, button prompts) over the main menu background. It is a column of rows on the left with the track map on the right:
   `< LOCATION >`, `< TRACK >`, `< CONDITIONS >`, `< LAPS >`, `< OPPONENTS >`, `< DIFFICULTY >`, `< CARS >`, then **START RACE**.
 - Up/Down picks a row, Left/Right changes it. Enter moves to the next row (or starts the race on START RACE).
   Backspace/Esc goes back. Controller: D-pad / left stick, (A), (B). Mouse works on the prompts too.
@@ -29,6 +26,9 @@ F1 roster, then race.
 | Difficulty | Easy / Medium / Hard. Standard cars: Tournament's car upgrades and AI tuning. Senna cars: the Senna championship's AI tuning (on Senna tracks) and its team line-up for that difficulty. |
 | Conditions | "Track default" or any time of day and weather in the game's sky catalogue (e.g. "Day, Raining", "Night, Thunderstorm"); the track's sky animation is swapped for one with that condition, preferring one made for the same city. |
 | Cars | **Standard** (the normal car selection screen follows) or **Senna Forever** (single player only): Senna Forever's own car selection screen follows, with the teams of the chosen difficulty; cars locked in its Championship stay locked. |
+
+With standard cars the AI grid is drawn from every car the game can race against, DLC cars included,
+and each AI car gets a random paint job (skins from special unlocks excluded).
 
 Standard and Senna cars never share a grid: with the Senna roster every AI car is an F1 car
 (two per team), driven by named drivers, and nobody has strategy-card upgrades.
@@ -50,11 +50,21 @@ Tokens are not spawned. Fuel and nitro pickups stay.
   rival lookup (`GetAyrtonPilotByName`), strategy cards (`AyrtonUpgradeApplier.Initialize`),
   championship weather (`AyrtonChampionshipWeatherRandomizer.Awake`), championship reset on quit
   (`ResetChampionship`, `PlayerHudViewModel.QuitGame`).
+- Native screen (`NativeMenu.cs`): registers a `CUSTOM_RACE` UI state, copies the Options → General panel
+  (its `CollectionBinding` of `OptionsItemModelBinding` rows, bound to `CustomRaceViewModel.Items`) and the
+  `game_mode_title` ribbon, and adds the state to the globe, player display and button-prompt map.
+- AI grid (`AiGrid.cs`): the enemy pool is the whole car list (DLC included), and
+  `EnemyCarTrackMultiView.SetColor` picks a random paint.
 - Other patches: `GameModeDataFactory.GetGameModeData` (build the mode), `EnemyCarManager.InitSplineCars`
   (trim the AI grid, laps into `RaceData`), `EnvironmentManager.SetAnimation` (sky),
   `GameItemContainer.GetGameItem` (look up items in the other item database during a custom race),
   `AudioManager.GetMusicByRaceIndex/StartSceneMusic` (music for tracks outside the mode's list),
   `UIStateManager.ShowPrevious/ShowNext` and `ModeSelectionViewModel.*` (menu entry and input).
+
+## Config (`BepInEx\config\hct.customrace.cfg`)
+- `NativeMenu` (default `true`): the native Custom Race screen. `false` uses the older overlay, which is also used automatically if the native screen can't be built.
+- `OpenMenuKey` (default F8): opens Custom Race from the mode list.
+- `DumpUiLayout` (default `false`): writes the layout of menu screens to `BepInEx\HCTCustomRace-ui-dump` (F9 dumps the current screen). For development.
 
 ## Troubleshooting
 - Mod log: `BepInEx\LogOutput.log`. Game log: `%USERPROFILE%\AppData\LocalLow\Aquiris\HorizonChaseTurbo\output_log.txt`.
@@ -70,6 +80,3 @@ and from `BepInEx\core` — `BepInEx`, `0Harmony`.
 
 `build.sh` compiles `src/*.cs` with Roslyn against the game's `Managed` DLLs (incl. `Unity.Ayrton.dll`,
 `UnityEngine.AudioModule.dll`) plus `BepInEx.dll` and `0Harmony.dll` (set `REFS`). Target: .NET 3.5 / C# 7.3.
-
-## AI disclosure
-The project has been built with Claude and tested by myself.

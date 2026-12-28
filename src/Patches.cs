@@ -159,6 +159,11 @@ namespace HCTCustomRace
     {
         private static bool Prefix()
         {
+            if (NativeMenu.IsActive)
+            {
+                NativeMenu.Back();
+                return false;
+            }
             if (CustomRaceMenu.BlocksGameInput)
             {
                 return false;
@@ -172,8 +177,7 @@ namespace HCTCustomRace
             }
             if (CustomRaceState.Current != null && UIStateManager.IsStateActive("CAR_SELECTION"))
             {
-                CustomRaceMenu.ReopenOnModeSelection = true;
-                UIStateManager.ChangeState("MODE_SELECTION");
+                CustomRaceMenu.ReturnToMenu();
                 return false;
             }
             return true;

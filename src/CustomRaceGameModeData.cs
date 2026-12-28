@@ -145,8 +145,9 @@ namespace HCTCustomRace
                 }
                 else
                 {
-                    // Random opponents from the cars the game allows as enemies.
-                    InitRacerData(new List<string>(), null);
+                    // Random opponents from every car the game can race against, DLC included.
+                    List<CarModel> pool = AiGrid.EnemyPool();
+                    InitRacerData(new List<string>(), pool.Count > 0 ? pool : null);
                     int keep = Mathf.Clamp(Settings.Opponents, 0, _enemyCarModels.Count);
                     int remove = _enemyCarModels.Count - keep;
                     if (remove > 0)
