@@ -4,6 +4,9 @@ Adds a **Custom Race** mode: choose any track (World Tour and Senna Forever), nu
 number of AI opponents, difficulty, time of day / weather, and standard cars or the Senna Forever
 F1 roster, then race.
 
+<img width="1920" height="1080" alt="Screenshot (295)" src="https://github.com/user-attachments/assets/0fc4e3f9-e5ec-4dc1-b5c8-0747f33afa6c" />
+
+
 ## Install
 1. BepInEx 5.4.x **x86** must already be installed in the game folder.
 2. Copy `HCTCustomRace.dll` to `Horizon Chase\BepInEx\plugins\HCTCustomRace\`.
@@ -80,3 +83,6 @@ and from `BepInEx\core` — `BepInEx`, `0Harmony`.
 
 `build.sh` compiles `src/*.cs` with Roslyn against the game's `Managed` DLLs (incl. `Unity.Ayrton.dll`,
 `UnityEngine.AudioModule.dll`) plus `BepInEx.dll` and `0Harmony.dll` (set `REFS`). Target: .NET 3.5 / C# 7.3.
+
+## AI disclosure
+The project has been built with Claude and tested by myself.
