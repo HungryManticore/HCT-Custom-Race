@@ -56,6 +56,9 @@ Tokens are not spawned. Fuel and nitro pickups stay.
 - Native screen (`NativeMenu.cs`): registers a `CUSTOM_RACE` UI state, copies the Options → General panel
   (its `CollectionBinding` of `OptionsItemModelBinding` rows, bound to `CustomRaceViewModel.Items`) and the
   `game_mode_title` ribbon, and adds the state to the globe, player display and button-prompt map.
+  The track map is a copy of a World Tour track card's map scene (track line, shadow and the camera
+  that films them at a 45° tilt into a render texture), drawn with `MinimapManager.SetupTrackRenderer`;
+  `TrackMapRenderer.cs` draws a flat map as a fallback.
 - AI grid (`AiGrid.cs`): the enemy pool is the whole car list (DLC included), and
   `EnemyCarTrackMultiView.SetColor` picks a random paint.
 - Other patches: `GameModeDataFactory.GetGameModeData` (build the mode), `EnemyCarManager.InitSplineCars`

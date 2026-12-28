@@ -12,7 +12,7 @@ namespace HCTCustomRace
     {
         public const string Guid = "hct.customrace";
         public const string Name = "Custom Race";
-        public const string Version = "0.9.4";
+        public const string Version = "0.9.8";
 
         internal static Plugin Instance;
         internal static ManualLogSource Log;
@@ -84,10 +84,7 @@ namespace HCTCustomRace
             }
 
             gameObject.AddComponent<CustomRaceMenu>();
-            if (DumpNativeUi.Value)
-            {
-                gameObject.AddComponent<UiDump>();
-            }
+            gameObject.AddComponent<UiDump>();
         }
     }
 }

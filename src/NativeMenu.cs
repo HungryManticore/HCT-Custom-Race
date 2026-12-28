@@ -44,6 +44,11 @@ namespace HCTCustomRace
         private static CustomRaceViewModel _vm;
         private static RectTransform _panel;
         private static RawImage _map;
+        private static AspectRatioFitter _mapFit;
+        private static LineRenderer _mapLine, _mapShadow;
+        private static RectTransform _mapRotation;
+        private static Vector3 _mapLineOrigin;
+        private static RenderTexture _mapTexture;
         private static CustomRaceMenu _menu;
         private static List<int> _rowIds;
         private static List<OptionsItemModelBinding> _items;
@@ -280,9 +285,52 @@ namespace HCTCustomRace
                 return;
             }
             TrackEntry t = _menu.NativeTrack;
+            if (t != null && _mapLine != null && DrawGameMap(t.Race))
+            {
+                _map.texture = _mapTexture;
+                _map.enabled = true;
+                _mapFit.aspectRatio = (float)_mapTexture.width / _mapTexture.height;
+                return;
+            }
             Texture2D tex = t != null ? TrackMapRenderer.Get(t.Race) : null;
             _map.texture = tex;
             _map.enabled = tex != null;
+            _mapFit.aspectRatio = 1.5f;
+        }
+
+        /// <summary>The World Tour track selection map: tilted track line and shadow filmed into a texture.</summary>
+        private static bool DrawGameMap(com.aquiris.retroracers.model.item.game.race.Race race)
+        {
+            try
+            {
+                if (race == null || race.MinimapPoints == null || race.MinimapPoints.Count < 2)
+                {
+                    return false;
+                }
+                Vector2 view = new Vector2(300f, 190f);
+                MinimapManager.SetupTrackRenderer(_mapLine, race.MinimapPoints, (float)race.MinimapRotation, race.RaceDistance, view,
+                    (float)race.FinishLinePercentage, true, race.MiniMapHeightMultiplier, true);
+                MinimapManager.SetupTrackRenderer(_mapShadow, MinimapManager.GetLowestZPoints(race.MinimapPoints), (float)race.MinimapRotation,
+                    race.RaceDistance, view, (float)race.FinishLinePercentage, true, race.MiniMapHeightMultiplier, true);
+                // As on the World Tour cards (whose animation sets this): the track's rotation sits on the
+                // parent and the line itself is drawn at scale 1.
+                _mapRotation.localRotation = _mapLine.transform.localRotation;
+                foreach (LineRenderer l in new[] { _mapLine, _mapShadow })
+                {
+                    l.transform.localRotation = Quaternion.identity;
+                    l.transform.localScale = Vector3.one;
+                }
+                MinimapManager.UpdateMiniMapScale(race, _mapRotation, _mapShadow);
+                Vector3 pos = _mapLineOrigin + new Vector3(race.XPivotAdjust, race.YPivotAdjust, 0f);
+                _mapLine.transform.localPosition = pos;
+                _mapShadow.transform.localPosition = pos;
+                return true;
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogWarning("Game track map failed, drawing it instead: " + e.Message);
+                return false;
+            }
         }
 
         // ---- Building the screen -------------------------------------------------------------
@@ -392,6 +440,8 @@ namespace HCTCustomRace
             AspectRatioFitter fit = mapGo.AddComponent<AspectRatioFitter>();
             fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             fit.aspectRatio = 1.5f;
+            _mapFit = fit;
+            BuildGameMap(v.transform);
 
             // Button prompts: the mode list's "back" and "select".
             Transform actions = modeSelection != null ? modeSelection.transform.Find("_actions") : null;
@@ -419,6 +469,67 @@ namespace HCTCustomRace
                 rows.PreLoad();
             }
             return v;
+        }
+
+        /// <summary>
+        /// Copies the hidden map scene of a World Tour track card (track line, shadow and the camera that
+        /// films them at an angle) and gives it its own texture.
+        /// </summary>
+        private static void BuildGameMap(Transform viewRoot)
+        {
+            _mapLine = null;
+            try
+            {
+                var cards = SceneObjects<Aquiris.HorizonChase.NewUI.ViewModel.TrackSelectionViewModel>().ToList();
+                var card = cards.FirstOrDefault(c => c.gameObject.name == "race_normal_template") ?? cards.FirstOrDefault(c => c.MiniMapCamera != null);
+                if (card == null || card.MiniMapCamera == null)
+                {
+                    Plugin.Log.LogWarning("Native screen: no track card map found; drawing the map instead.");
+                    return;
+                }
+                Transform source = card.MiniMapCamera.transform.parent;
+                GameObject copy = UnityEngine.Object.Instantiate(source.gameObject, viewRoot, false);
+                copy.name = "custom_minimap_rt";
+                Camera cam = copy.GetComponentInChildren<Camera>(true);
+                Transform rotation = copy.transform.Find("minimap_perspective/minimap_rotation");
+                _mapRotation = rotation as RectTransform;
+                _mapLine = rotation != null ? rotation.Find("minimap_render").GetComponent<LineRenderer>() : null;
+                _mapShadow = rotation != null ? rotation.Find("minimap_shadow").GetComponent<LineRenderer>() : null;
+                if (cam == null || _mapLine == null || _mapShadow == null || _mapRotation == null)
+                {
+                    Plugin.Log.LogWarning("Native screen: track card map has an unexpected layout; drawing the map instead.");
+                    UnityEngine.Object.DestroyImmediate(copy);
+                    _mapLine = null;
+                    return;
+                }
+                // The cards' animation tilts the map 45° towards the camera.
+                RectTransform perspective = copy.transform.Find("minimap_perspective") as RectTransform;
+                if (perspective != null)
+                {
+                    perspective.anchoredPosition = new Vector2(0f, 5f);
+                    perspective.localRotation = Quaternion.Euler(45f, 0f, 0f);
+                }
+                _mapLineOrigin = card.MiniMap != null ? card.MiniMap.transform.localPosition : _mapLine.transform.localPosition;
+
+                Texture like = card.RenderTarget != null ? card.RenderTarget.texture : null;
+                RenderTexture likeRt = (like as RenderTexture) ?? cam.targetTexture;
+                int w = likeRt != null ? likeRt.width : 1024;
+                int h = likeRt != null ? likeRt.height : 512;
+                _mapTexture = likeRt != null ? new RenderTexture(w, h, likeRt.depth, likeRt.format) : new RenderTexture(w, h, 24);
+                _mapTexture.name = "custom_race_minimap";
+                _mapTexture.antiAliasing = likeRt != null ? Math.Max(1, likeRt.antiAliasing) : 1;
+                cam.targetTexture = _mapTexture;
+
+                // Park the scene away from everything else the UI camera sees.
+                copy.transform.position = new Vector3(40f, -40f, source.position.z);
+                Plugin.Log.LogInfo("Track map: using the World Tour map (" + w + "x" + h + ", from '" + card.gameObject.name +
+                                   "', clear " + cam.clearFlags + " " + cam.backgroundColor + ").");
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogWarning("Native screen: could not copy the track card map: " + e.Message);
+                _mapLine = null;
+            }
         }
 
         /// <summary>Label on the left, wide value area with arrows on the right.</summary>

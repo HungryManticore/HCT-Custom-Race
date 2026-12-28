@@ -31,7 +31,7 @@ namespace HCTCustomRace
         private static readonly string[] DetailTypes =
         {
             "GeneralOptionsViewModel", "OptionsMenuViewModel", "TrackSelectionViewModel", "GameModeTitleViewModel",
-            "ScreenMappedLegendViewModel", "ScreenMapViewModel", "ModeSelectionViewModel", "UIConfiguration"
+            "ScreenMapViewModel", "ModeSelectionViewModel", "CustomRaceViewModel"
         };
 
         private const int MaxLinesPerPanel = 6000;
@@ -52,7 +52,7 @@ namespace HCTCustomRace
                 UIManager.Instance.OnAfterViewStateChange += OnStateChanged;
                 _subscribed = true;
             }
-            if (Input.GetKeyDown(KeyCode.F9))
+            if (Plugin.DumpNativeUi.Value && Input.GetKeyDown(KeyCode.F9))
             {
                 StartCoroutine(DumpLater("F9_" + DateTime.Now.ToString("HHmmss"), 0f));
             }
@@ -60,7 +60,7 @@ namespace HCTCustomRace
 
         private void OnStateChanged(string previous, string state, int layer, object context)
         {
-            if (state == null || _done.Contains(state) || Array.IndexOf(AutoStates, state) < 0)
+            if (!Plugin.DumpNativeUi.Value || state == null || _done.Contains(state) || Array.IndexOf(AutoStates, state) < 0)
             {
                 return;
             }
@@ -212,12 +212,11 @@ namespace HCTCustomRace
             }
             else
             {
-                sb.Append(" localPos=").Append(t.localPosition);
+                sb.Append(" localPos=").Append(t.localPosition.ToString("F3"));
             }
-            if (t.localScale != Vector3.one)
-            {
-                sb.Append(" scale=").Append(t.localScale);
-            }
+            sb.Append(" world=").Append(t.position.ToString("F3")).Append(" lossy=").Append(t.lossyScale.ToString("F5"))
+              .Append(" localScale=").Append(t.localScale.ToString("F3")).Append(" worldRot=").Append(t.eulerAngles.ToString("F1"));
+
             if (t.localEulerAngles != Vector3.zero)
             {
                 sb.Append(" rot=").Append(t.localEulerAngles);
@@ -269,8 +268,45 @@ namespace HCTCustomRace
             {
                 return en + "dist=" + V(sh.effectDistance) + " color=" + sh.effectColor;
             }
+            Camera cam = c as Camera;
+            if (cam != null)
+            {
+                return en + "ortho=" + cam.orthographic + " fov=" + cam.fieldOfView + " size=" + cam.orthographicSize + " near=" + cam.nearClipPlane +
+                       " far=" + cam.farClipPlane + " clear=" + cam.clearFlags + " bg=" + cam.backgroundColor + " mask=" + MaskNames(cam.cullingMask) +
+                       " depth=" + cam.depth + " aspect=" + cam.aspect + " rect=" + cam.rect +
+                       " target=" + (cam.targetTexture != null ? cam.targetTexture.name + " " + cam.targetTexture.width + "x" + cam.targetTexture.height : "screen");
+            }
             LineRenderer lr = c as LineRenderer;
             if (lr != null)
+            {
+                string props = "";
+                Material m = lr.sharedMaterial;
+                if (m != null)
+                {
+                    foreach (string p in new[] { "_Offset", "_Alpha", "_Scale", "_Progress", "_Fill", "_Amount", "_Cutoff", "_Length", "_Speed", "_Tiling" })
+                    {
+                        if (m.HasProperty(p))
+                        {
+                            props += " " + p + "=" + m.GetFloat(p);
+                        }
+                    }
+                    if (m.HasProperty("_Color"))
+                    {
+                        props += " _Color=" + m.GetColor("_Color");
+                    }
+                    props += " queue=" + m.renderQueue + " tex=" + (m.mainTexture != null ? m.mainTexture.name : "-") + " texScale=" + m.mainTextureScale;
+                }
+                string pts = "";
+                for (int i = 0; i < Math.Min(3, lr.positionCount); i++)
+                {
+                    pts += lr.GetPosition(i).ToString("F2");
+                }
+                return en + "points=" + lr.positionCount + " first=" + pts + " world=" + lr.useWorldSpace + " width=" + lr.widthMultiplier +
+                       " start/end=" + lr.startWidth + "/" + lr.endWidth + " align=" + lr.alignment + " bounds=" + lr.bounds +
+                       " mat=" + (lr.sharedMaterial != null ? lr.sharedMaterial.name + "/" + lr.sharedMaterial.shader.name : "-") +
+                       " sort=" + lr.sortingLayerName + "/" + lr.sortingOrder + " color=" + lr.startColor + " loop=" + lr.loop + props;
+            }
+            if (false)
             {
                 return en + "points=" + lr.positionCount + " world=" + lr.useWorldSpace + " width=" + lr.widthMultiplier +
                        " mat=" + (lr.sharedMaterial != null ? lr.sharedMaterial.name + "/" + lr.sharedMaterial.shader.name : "-") +
