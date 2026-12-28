@@ -4,7 +4,7 @@ Adds a **Custom Race** mode: choose any track (World Tour and Senna Forever), nu
 number of AI opponents, difficulty, time of day / weather, and standard cars or the Senna Forever
 F1 roster, then race.
 
-<img width="1920" height="1080" alt="Screenshot (295)" src="https://github.com/user-attachments/assets/0fc4e3f9-e5ec-4dc1-b5c8-0747f33afa6c" />
+<img width="1920" height="1080" alt="Screenshot (302)" src="https://github.com/user-attachments/assets/fccb9edf-18eb-4f4d-bac9-b58602ab6264" />
 
 
 ## Install
