@@ -12,7 +12,7 @@ namespace HCTCustomRace
     {
         public const string Guid = "hct.customrace";
         public const string Name = "Custom Race";
-        public const string Version = "0.9.8";
+        public const string Version = "0.10.2";
 
         internal static Plugin Instance;
         internal static ManualLogSource Log;

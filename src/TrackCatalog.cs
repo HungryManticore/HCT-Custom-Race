@@ -16,6 +16,13 @@ namespace HCTCustomRace
         public string City;      // city / location name
         public int DefaultLaps;
         public bool IsSenna;
+        public Aquiris.HorizonChase.LiveTrials.LiveTrialsRace Extra;   // Summer Vibes version of the track
+
+        /// <summary>Remembered between sessions; Summer Vibes shares race ids with World Tour.</summary>
+        public string Key
+        {
+            get { return (Extra != null ? "summer:" : "") + Race.ItemId; }
+        }
     }
 
     internal class TrackGroup
@@ -107,7 +114,29 @@ namespace HCTCustomRace
                 }
             }
 
-            // 2. Senna Forever (separate item database).
+            // 2. Summer Vibes (World Tour layouts with their own look).
+            try
+            {
+                if (IsOwned(ExtraContentManager.ContentId.Ext01SummerVibes))
+                {
+                    TrackGroup summer = SummerVibes.BuildGroup(gic);
+                    if (summer != null)
+                    {
+                        groups.Add(summer);
+                        Plugin.Log.LogInfo("Summer Vibes tracks: " + summer.Tracks.Count);
+                    }
+                }
+                else
+                {
+                    Plugin.Log.LogInfo("Summer Vibes not owned (or ownership unknown); its tracks are hidden.");
+                }
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogWarning("Could not read Summer Vibes tracks: " + e);
+            }
+
+            // 3. Senna Forever (separate item database).
             try
             {
                 SennaOwned = IsSennaOwned();
@@ -157,7 +186,7 @@ namespace HCTCustomRace
                 Plugin.Log.LogWarning("Could not read Senna Forever tracks: " + e);
             }
 
-            // 3. Anything else that exists as a loadable track.
+            // 4. Anything else that exists as a loadable track.
             TrackGroup other = new TrackGroup { Name = "Other tracks" };
             foreach (Race race in gic.GetRacesList())
             {
@@ -216,10 +245,15 @@ namespace HCTCustomRace
 
         private static bool IsSennaOwned()
         {
+            return IsOwned(ExtraContentManager.ContentId.Ext03AyrtonSenna);
+        }
+
+        private static bool IsOwned(ExtraContentManager.ContentId id)
+        {
             try
             {
                 ExtraContentManager ecm = ExtraContentManager.Instance;
-                return ecm != null && ecm.HasPurchasedContent(ExtraContentManager.ContentId.Ext03AyrtonSenna);
+                return ecm != null && ecm.HasPurchasedContent(id);
             }
             catch (Exception)
             {
@@ -248,7 +282,7 @@ namespace HCTCustomRace
             {
                 for (int t = 0; t < Groups[g].Tracks.Count; t++)
                 {
-                    if (Groups[g].Tracks[t].Race.ItemId == raceId)
+                    if (Groups[g].Tracks[t].Key == raceId)
                     {
                         groupIndex = g;
                         trackIndex = t;

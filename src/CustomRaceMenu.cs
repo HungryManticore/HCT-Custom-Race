@@ -294,7 +294,7 @@ namespace HCTCustomRace
             TrackEntry t = CurrentTrack;
             if (t != null)
             {
-                Plugin.LastRaceId.Value = t.Race.ItemId;
+                Plugin.LastRaceId.Value = t.Key;
             }
             Plugin.LastLaps.Value = _laps;
             Plugin.LastOpponents.Value = _opponents;
@@ -350,10 +350,11 @@ namespace HCTCustomRace
             CustomRaceSettings s = new CustomRaceSettings
             {
                 Race = track.Race,
-                Laps = _laps,
+                Laps = _laps > 0 ? _laps : (track.Extra != null && track.Extra.EditNumberOfLaps ? track.Extra.NumberOfLaps : 0),
                 Opponents = Mathf.Clamp(_opponents, 0, MaxOpponents),
                 Difficulty = Difficulties[_difficulty],
-                SkyClip = TrackCatalog.PickClip(cond, track.Race),
+                SkyClip = TrackCatalog.PickClip(cond, track.Race) ?? SummerVibes.Sky(track.Extra),
+                Extra = track.Extra,
                 ConditionLabel = cond.Label,
                 IsSenna = track.IsSenna,
                 SennaRoster = UseSennaRoster

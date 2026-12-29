@@ -1,6 +1,6 @@
 # Custom Race for Horizon Chase Turbo (BepInEx 5 plugin)
 
-Adds a **Custom Race** mode: choose any track (World Tour and Senna Forever), number of laps,
+Adds a **Custom Race** mode: choose any track (World Tour, Summer Vibes and Senna Forever), number of laps,
 number of AI opponents, difficulty, time of day / weather, and standard cars or the Senna Forever
 F1 roster, then race.
 
@@ -59,6 +59,9 @@ Tokens are not spawned. Fuel and nitro pickups stay.
   The track map is a copy of a World Tour track card's map scene (track line, shadow and the camera
   that films them at a 45° tilt into a render texture), drawn with `MinimapManager.SetupTrackRenderer`;
   `TrackMapRenderer.cs` draws a flat map as a fallback.
+- Summer Vibes (`SummerVibes.cs`): its races are World Tour tracks with their own sky, palette textures,
+  retro filter and lap count (`LiveTrialsRace`); these are applied after loading, as the game does,
+  without its gameplay changes. The race banner and results title use the Summer Vibes name.
 - AI grid (`AiGrid.cs`): the enemy pool is the whole car list (DLC included), and
   `EnemyCarTrackMultiView.SetColor` picks a random paint.
 - Other patches: `GameModeDataFactory.GetGameModeData` (build the mode), `EnemyCarManager.InitSplineCars`

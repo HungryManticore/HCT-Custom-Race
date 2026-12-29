@@ -326,6 +326,11 @@ namespace HCTCustomRace
             }
             try
             {
+                string summer = SummerVibes.RaceName(mode.Settings.Extra);
+                if (summer != null)
+                {
+                    __instance.TrackName.Value = summer.ToUpper();
+                }
                 if (mode.Settings.IsSenna)
                 {
                     __instance.CupName.Value = string.Format(TextLocalization.Localize("compound_cup_name"), "SENNA FOREVER").ToUpper();
@@ -349,6 +354,34 @@ namespace HCTCustomRace
             catch (System.Exception e)
             {
                 Plugin.Log.LogWarning("Could not set the race banner: " + e.Message);
+            }
+        }
+    }
+
+    // Results screen title: "City - Track" with the Summer Vibes track name.
+    [HarmonyLib.HarmonyPatch(typeof(Aquiris.HorizonChase.NewUI.ViewModel.ResultsTitleViewModel), "OnEnable")]
+    internal static class Patch_ResultsTitle
+    {
+        private static void Postfix(Aquiris.HorizonChase.NewUI.ViewModel.ResultsTitleViewModel __instance)
+        {
+            CustomRaceGameModeData mode = CustomRaceState.Current;
+            if (mode == null || mode.Settings == null || mode.Settings.Extra == null)
+            {
+                return;
+            }
+            try
+            {
+                string summer = SummerVibes.RaceName(mode.Settings.Extra);
+                string current = __instance.CityAndTrackName.Value ?? "";
+                int dash = current.LastIndexOf(" - ", System.StringComparison.Ordinal);
+                if (summer != null)
+                {
+                    __instance.CityAndTrackName.Value = dash >= 0 ? current.Substring(0, dash + 3) + summer : summer;
+                }
+            }
+            catch (System.Exception e)
+            {
+                Plugin.Log.LogWarning("Could not set the results title: " + e.Message);
             }
         }
     }

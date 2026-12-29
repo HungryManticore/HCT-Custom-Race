@@ -22,6 +22,7 @@ namespace HCTCustomRace
         public string ConditionLabel = "";
         public bool IsSenna;             // track comes from the Senna Forever item database
         public bool SennaRoster;         // race with the Senna Forever F1 roster (car picked on its own screen)
+        public Aquiris.HorizonChase.LiveTrials.LiveTrialsRace Extra;   // Summer Vibes look, if any
     }
 
     /// <summary>
@@ -171,6 +172,11 @@ namespace HCTCustomRace
             }
 
             RaceActive = true;
+            if (Settings.Extra != null && !_loadingHooked && LoadingManager.Instance != null)
+            {
+                LoadingManager.Instance.OnRaceLoadingExit += OnRaceLoaded;
+                _loadingHooked = true;
+            }
             if (Settings.SennaRoster)
             {
                 SennaRaceRunning = true;
@@ -179,7 +185,7 @@ namespace HCTCustomRace
             Plugin.Log.LogInfo(string.Format("Starting custom race: {0}, laps={1}, opponents={2}, difficulty={3}, sky={4}, cars={5}",
                 Settings.Race.ItemId, Settings.Laps > 0 ? Settings.Laps.ToString() : "track default", Settings.Opponents,
                 Settings.Difficulty, Settings.SkyClip != null ? Settings.SkyClip.name : "track default",
-                Settings.SennaRoster ? "Senna Forever (" + string.Join(", ", PlayerPilots.ConvertAll(p => p.CarName.ToString()).ToArray()) + ")" : "standard"));
+                (Settings.Extra != null ? "summer vibes, " : "") + (Settings.SennaRoster ? "Senna Forever (" + string.Join(", ", PlayerPilots.ConvertAll(p => p.CarName.ToString()).ToArray()) + ")" : "standard")));
 
             // TournamentGameModeData.LoadNextRace skips its cup setup because _enemyCarModels is set,
             // then MultiRaceGameModeData.LoadNextRace loads RaceList[0].
@@ -317,8 +323,31 @@ namespace HCTCustomRace
             }
         }
 
+        private bool _loadingHooked;
+
+        private void OnRaceLoaded()
+        {
+            if (RaceActive && Settings.Extra != null)
+            {
+                try
+                {
+                    SummerVibes.Apply(Settings.Extra);
+                }
+                catch (Exception e)
+                {
+                    Plugin.Log.LogWarning("Summer Vibes look failed: " + e);
+                }
+            }
+        }
+
         private void EndRace()
         {
+            if (_loadingHooked && LoadingManager.Instance != null)
+            {
+                LoadingManager.Instance.OnRaceLoadingExit -= OnRaceLoaded;
+            }
+            _loadingHooked = false;
+            SummerVibes.Reset();
             SennaPicking = false;
             RaceActive = false;
             SennaRaceRunning = false;
